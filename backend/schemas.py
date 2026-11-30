@@ -52,7 +52,7 @@ class TaskUpdate(BaseModel):
     
     
 class TaskResponse(BaseModel):
-    id: str
+    id: int
     title: str
     difficulty: str
     description: str

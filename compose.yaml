@@ -1,0 +1,16 @@
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: org-tasks-backend
+    ports:
+      - "5005:8000"
+    environment:
+      DATABASE_URL: sqlite:////data/tasks.db
+    volumes:
+      - org-tasks-data:/data
+
+volumes:
+  org-tasks-data:

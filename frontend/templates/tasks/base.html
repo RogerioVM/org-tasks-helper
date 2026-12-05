@@ -1,0 +1,68 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}TaskFlow{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="container topbar-content">
+
+            <a href="{% url 'index' %}" class="brand">
+                <span class="brand-icon">T</span>
+                <span>TaskFlow</span>
+            </a>
+
+            {% if request.session.user_id %}
+                <nav class="navigation">
+                    <a href="{% url 'index' %}">My tasks</a>
+                    <a href="{% url 'create_task' %}">New task</a>
+                </nav>
+
+                <div class="user-menu">
+                    <span class="user-name">
+                        {{ request.session.user_name }}
+                    </span>
+
+                    <a href="{% url 'logout' %}" class="logout-link">
+                        Logout
+                    </a>
+                </div>
+            {% endif %}
+
+        </div>
+    </header>
+
+    <main class="container main-content">
+
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>TaskFlow · Task management application</p>
+        </div>
+    </footer>
+
+</body>
+</html>

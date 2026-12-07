@@ -14,6 +14,9 @@ class User(Base):
     lastname: Mapped[str] = mapped_column(String, nullable=False)
     age: Mapped[int] = mapped_column(nullable=False)
     contact: Mapped[str] = mapped_column(String, nullable=False)
+    
+    email: Mapped[str | None] = mapped_column(String, nullable=True)
+    profile_picture: Mapped[str | None] = mapped_column(String, nullable=True)
 
     tasks: Mapped[list["Task"]] = relationship(
         back_populates="user",
@@ -21,19 +24,25 @@ class User(Base):
 
 
 class Task(Base):
-    __tablename__ = "tarefas"
+    __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String, nullable=False)
-    difficulty: Mapped[str] = mapped_column(String, nullable=False)
     description: Mapped[str] = mapped_column(String, nullable=False)
-    times_per_week: Mapped[int] = mapped_column(nullable=False)
+
+    frequency: Mapped[int] = mapped_column(nullable=False)
+
     first_date: Mapped[Date] = mapped_column(nullable=False)
     date: Mapped[Date] = mapped_column(nullable=False)
 
+    notify: Mapped[bool] = mapped_column(
+        default=False,
+        nullable=False,
+    )
+
     user_id: Mapped[str] = mapped_column(
         ForeignKey("users.id"),
-        nullable=False
+        nullable=False,
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -45,6 +54,4 @@ class Task(Base):
         onupdate=datetime.utcnow,
     )
 
-    user: Mapped["User"] = relationship(
-        back_populates="tasks"
-    )
+    user: Mapped["User"] = relationship(back_populates="tasks")

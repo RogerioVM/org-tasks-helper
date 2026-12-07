@@ -1,15 +1,34 @@
-<h1>Login</h1>
+{% extends "tasks/base.html" %}
 
-{% if messages %}
-    {% for message in messages %}
-        <p>{{ message }}</p>
-    {% endfor %}
-{% endif %}
+{% block title %}Login | TaskFlow{% endblock %}
 
-<form method="POST">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Login</button>
-</form>
+{% block content %}
 
-<a href="{% url 'register' %}">Create an account</a>
+<div class="auth-wrapper">
+
+    <div class="auth-card">
+
+        <h1>Welcome back</h1>
+
+        <p>Enter your User ID to access your tasks.</p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button type="submit" class="btn" style="width: 100%;">
+                Sign in
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Don't have an account?
+            <a href="{% url 'register' %}">Create one</a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

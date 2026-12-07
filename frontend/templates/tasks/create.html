@@ -1,9 +1,33 @@
-<h1>Task</h1>
+{% extends "tasks/base.html" %}
 
-<form method="POST">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save</button>
-</form>
+{% block title %}New Task | TaskFlow{% endblock %}
 
-<a href="{% url 'index' %}">Back</a>
+{% block content %}
+
+<div class="form-card">
+
+    <h1>Create a task</h1>
+
+    <p class="form-description">
+        Add a new activity to your task list.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <div class="task-actions">
+            <button type="submit" class="btn">
+                Create task
+            </button>
+
+            <a href="{% url 'index' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+
+</div>
+
+{% endblock %}

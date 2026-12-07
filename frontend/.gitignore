@@ -6,7 +6,6 @@ venv/
 __pycache__/
 *.py[cod]
 *.pyo
-__init__.py
 
 # Environment variables
 .env

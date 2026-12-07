@@ -1,34 +1,92 @@
-<h1>Tasks</h1>
+{% extends "tasks/base.html" %}
 
-<p>Welcome, {{ request.session.user_name }}</p>
-<p>
-    Your User ID:
-    <strong>{{ request.session.user_id }}</strong>
-</p>
+{% block title %}My Tasks | TaskFlow{% endblock %}
 
-<a href="{% url 'create_task' %}">Create task</a>
-<a href="{% url 'logout' %}">Logout</a>
+{% block content %}
 
-{% if messages %}
-    {% for message in messages %}
-        <p>{{ message }}</p>
+<div class="page-header">
+    <div>
+        <h1>My tasks</h1>
+        <p class="page-subtitle">
+            Organize your activities and keep track of your progress.
+        </p>
+        <p class="page-subtitle">
+            Your User ID: {{ request.session.user_id }}
+        </p>
+    </div>
+
+    <a href="{% url 'create_task' %}" class="btn">
+        + New task
+    </a>
+</div>
+
+<div class="task-grid">
+
+    {% for task in tasks %}
+
+        <article class="task-card">
+
+            <h2>{{ task.title }}</h2>
+
+            <p class="task-description">
+                {{ task.description }}
+            </p>
+
+            <div class="task-details">
+                <span class="task-tag">
+                    {{ task.difficulty }}
+                </span>
+
+                <span class="task-tag">
+                    {{ task.times_per_week }}x per week
+                </span>
+            </div>
+
+            <p class="task-dates">
+                Start: {{ task.first_date }}<br>
+                End: {{ task.date }}
+            </p>
+
+            <div class="task-actions">
+
+                <a
+                    href="{% url 'edit_task' task.id %}"
+                    class="btn btn-secondary"
+                >
+                    Edit
+                </a>
+
+                <form
+                    method="POST"
+                    action="{% url 'delete_task' task.id %}"
+                >
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        Delete
+                    </button>
+                </form>
+
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        <div class="empty-state">
+            <h2>No tasks yet</h2>
+
+            <p>
+                Start organizing your activities by creating your first task.
+            </p>
+
+            <a href="{% url 'create_task' %}" class="btn">
+                Create your first task
+            </a>
+        </div>
+
     {% endfor %}
-{% endif %}
 
-{% for task in tasks %}
-    <article>
-        <h2>{{ task.title }}</h2>
-        <p>{{ task.description }}</p>
-        <p>Difficulty: {{ task.difficulty }}</p>
-        <p>Times per week: {{ task.times_per_week }}</p>
+</div>
 
-        <a href="{% url 'edit_task' task.id %}">Edit</a>
-
-        <form method="POST" action="{% url 'delete_task' task.id %}">
-            {% csrf_token %}
-            <button type="submit">Delete</button>
-        </form>
-    </article>
-{% empty %}
-    <p>No tasks found.</p>
-{% endfor %}
+{% endblock %}

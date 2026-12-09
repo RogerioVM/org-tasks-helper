@@ -17,6 +17,7 @@ def create_user(
         lastname=user_data.lastname,
         age=user_data.age,
         contact=user_data.contact,
+        email=user_data.email,
     )
 
     db.add(user)
@@ -52,6 +53,7 @@ def update_user_service(
     user.lastname = user_data.lastname
     user.age = user_data.age
     user.contact = user_data.contact
+    user.email = user_data.email
 
     db.commit()
     db.refresh(user)

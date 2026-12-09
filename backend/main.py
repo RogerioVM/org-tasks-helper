@@ -1,5 +1,11 @@
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response, UploadFile, File
 from sqlalchemy.orm import Session
+
+import warnings
+import io
+import uuid
+from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 
 from database import Base, engine, get_db
 from models import User
@@ -34,7 +40,20 @@ from services.users import (
 
 app = FastAPI()
 
-Base.metadata.create_all(bind=engine)
+UPLOAD_DIR = Path("uploads/profile-pictures")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+
+ALLOWED_FORMATS = {
+    "JPEG": ".jpg",
+    "PNG": ".png",
+    "WEBP": ".webp",
+}
+
+# Base.metadata.create_all(bind=engine) 
+#         ↑
+# ## Ao usar Alembic, ele passa a gerenciar as alterações do banco, não necessitando cria-lo ao iniciar o app
 
 ###################### Handles User ######################
 
@@ -54,16 +73,117 @@ def get_current_user(
     return user
 
 
-@app.post("/users")
-def create_user(
-    user: UserCreate,
+@app.post(
+    "/users/me/profile-picture",
+    response_model=UserResponse,
+)
+async def upload_profile_picture(
+    file: UploadFile = File(...),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    new_user = create_user_service(db, user)
+    # 1. Ler o arquivo
+    contents = await file.read(MAX_FILE_SIZE + 1)
 
-    return {
-        "id": new_user.id
-    }
+    if len(contents) > MAX_FILE_SIZE:
+        await file.close()
+        raise HTTPException(
+            status_code=413,
+            detail="File exceeds the 5 MB limit",
+        )
+
+    try:
+        # 2. Validar e decodificar a imagem
+        with warnings.catch_warnings():
+            warnings.simplefilter(
+                "error",
+                Image.DecompressionBombWarning,
+            )
+
+            image = Image.open(io.BytesIO(contents))
+            image.verify()
+
+            image = Image.open(io.BytesIO(contents))
+
+            if image.format not in ALLOWED_FORMATS:
+                raise HTTPException(
+                    status_code=415,
+                    detail="Only JPEG, PNG and WebP images are allowed",
+                )
+
+            width, height = image.size
+
+            if (
+                width > 5000
+                or height > 5000
+                or width * height > 20_000_000
+            ):
+                raise HTTPException(
+                    status_code=413,
+                    detail="Image dimensions exceed the allowed limit",
+                )
+
+            image.load()
+
+        # 3. Normalizar a imagem
+        image_format = image.format
+
+        if image_format == "JPEG":
+            image = image.convert("RGB")
+
+        elif image_format == "PNG":
+            image = image.convert("RGBA")
+
+        elif image_format == "WEBP":
+            image = image.convert(
+                "RGBA" if "A" in image.getbands() else "RGB"
+            )
+
+    except (
+        UnidentifiedImageError,
+        OSError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+    ):
+        await file.close()
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid image file",
+        )
+
+    finally:
+        await file.close()
+
+    # 4. Gerar um nome único
+    extension = ALLOWED_FORMATS[image_format]
+    filename = f"{uuid.uuid4().hex}{extension}"
+    file_path = UPLOAD_DIR / filename
+
+    # 5. Salvar a imagem
+    image.save(file_path, format=image_format)
+
+    # 6. Atualizar o caminho no banco
+    old_picture = current_user.profile_picture
+
+    current_user.profile_picture = f"profile-pictures/{filename}"
+
+    try:
+        db.commit()
+        db.refresh(current_user)
+
+    except Exception:
+        db.rollback()
+        file_path.unlink(missing_ok=True)
+        raise
+
+    # 7. Excluir a imagem anterior
+    if old_picture:
+        old_path = UPLOAD_DIR / Path(old_picture).name
+
+        if old_path.parent == UPLOAD_DIR:
+            old_path.unlink(missing_ok=True)
+
+    return current_user
 
 
 @app.get("/users", response_model=list[UserResponse])
@@ -307,7 +427,7 @@ def patch_task_endpoint(
     status_code=204,
 )
 def delete_task(
-    task_id: str,
+    task_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

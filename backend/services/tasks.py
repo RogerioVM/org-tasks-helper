@@ -13,10 +13,10 @@ def create_task(
 
     task = Task(
         title=task_data.title,
-        difficulty=task_data.difficulty,
         description=task_data.description,
-        times_per_week=task_data.times_per_week,
+        frequency=task_data.frequency,
         first_date=task_data.first_date,
+        notify=task_data.notify,
         date=task_data.date,
         user_id=user_id,
     )
@@ -81,11 +81,11 @@ def update_task(
 ) -> Task:
 
     task.title = task_data.title
-    task.difficulty = task_data.difficulty
     task.description = task_data.description
-    task.times_per_week = task_data.times_per_week
+    task.frequency = task_data.frequency
     task.first_date = task_data.first_date
     task.date = task_data.date
+    task.notify = task_data.notify
 
     db.commit()
     db.refresh(task)

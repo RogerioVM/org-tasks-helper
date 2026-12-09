@@ -82,6 +82,17 @@ def get_current_user(
 
     return user
 
+@app.post("/users")
+def create_user(
+    user: UserCreate,
+    db: Session = Depends(get_db),
+):
+    new_user = create_user_service(db, user)
+
+    return {
+        "id": new_user.id
+    }
+
 @app.get("/users/me", response_model=UserResponse) ## Aqui, o Django pode consultar perfil sem precisar ir no DB
 def get_current_user_profile(
     current_user: User = Depends(get_current_user),

@@ -4,8 +4,10 @@ from sqlalchemy.orm import Session
 import warnings
 import io
 import uuid
-from pathlib import Path
-from PIL import Image, UnidentifiedImageError
+from pathlib import Path ## Trabalha com caminhos de arquivos sem depender do SO
+from PIL import Image, UnidentifiedImageError ## Trabalha com imagens: qualidade, load, etc.
+
+from fastapi.staticfiles import StaticFiles
 
 from database import Base, engine, get_db
 from models import User
@@ -40,7 +42,9 @@ from services.users import (
 
 app = FastAPI()
 
-UPLOAD_DIR = Path("uploads/profile-pictures")
+BASE_DIR = Path(__file__).resolve().parent
+
+UPLOAD_DIR = BASE_DIR / "uploads" / "profile-pictures"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
@@ -50,6 +54,12 @@ ALLOWED_FORMATS = {
     "PNG": ".png",
     "WEBP": ".webp",
 }
+
+app.mount(
+    "/media",
+    StaticFiles(directory="uploads"),
+    name="media",
+) ## Monta uma rota para exibir arquivos estáticos no frontend (fotos)
 
 # Base.metadata.create_all(bind=engine) 
 #         ↑
@@ -72,6 +82,11 @@ def get_current_user(
 
     return user
 
+@app.get("/users/me", response_model=UserResponse) ## Aqui, o Django pode consultar perfil sem precisar ir no DB
+def get_current_user_profile(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user
 
 @app.post(
     "/users/me/profile-picture",

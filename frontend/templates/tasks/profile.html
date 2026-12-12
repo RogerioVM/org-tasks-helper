@@ -1,0 +1,115 @@
+
+{% extends "tasks/base.html" %}
+
+{% block title %}My Profile | TaskFlow{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1>My Profile</h1>
+        <p class="page-subtitle">
+            Manage your personal information and profile picture.
+        </p>
+    </div>
+
+    <a href="{% url 'index' %}" class="btn btn-secondary">
+        Back to tasks
+    </a>
+</div>
+
+
+<div class="profile-container">
+
+    <section class="profile-picture-section">
+
+        <h2>Profile picture</h2>
+
+        {% if profile_picture_url %}
+
+            <img
+                src="{{ profile_picture_url }}"
+                alt="Profile picture"
+                class="profile-picture-large"
+            >
+
+        {% else %}
+
+            <div class="profile-picture-large profile-picture-default">
+                {{ user.name|first|upper }}
+            </div>
+
+        {% endif %}
+
+        <form
+            method="POST"
+            action="{% url 'upload_profile_picture' %}"
+            enctype="multipart/form-data"
+            class="profile-picture-form"
+        >
+            {% csrf_token %}
+
+            <input
+                type="file"
+                name="profile_picture"
+                accept="image/jpeg,image/png,image/webp"
+                required
+            >
+
+            <button type="submit" class="btn">
+                Change picture
+            </button>
+        </form>
+
+    </section>
+
+
+    <section class="profile-data-section">
+
+        <h2>Personal information</h2>
+
+        <form method="POST" class="profile-form">
+
+            {% csrf_token %}
+
+            <div class="form-field">
+                {{ form.name.label_tag }}
+                {{ form.name }}
+                {{ form.name.errors }}
+            </div>
+
+            <div class="form-field">
+                {{ form.lastname.label_tag }}
+                {{ form.lastname }}
+                {{ form.lastname.errors }}
+            </div>
+
+            <div class="form-field">
+                {{ form.age.label_tag }}
+                {{ form.age }}
+                {{ form.age.errors }}
+            </div>
+
+            <div class="form-field">
+                {{ form.contact.label_tag }}
+                {{ form.contact }}
+                {{ form.contact.errors }}
+            </div>
+
+            <div class="form-field">
+                {{ form.email.label_tag }}
+                {{ form.email }}
+                {{ form.email.errors }}
+            </div>
+
+            <button type="submit" class="btn">
+                Save changes
+            </button>
+
+        </form>
+
+    </section>
+
+</div>
+
+{% endblock %}

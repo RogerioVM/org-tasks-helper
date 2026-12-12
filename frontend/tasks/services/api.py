@@ -14,6 +14,7 @@ def api_request(
     user_id=None,
     params=None,
     json=None,
+    files=None,
 ):
     headers = {}
 
@@ -22,7 +23,7 @@ def api_request(
 
     with httpx.Client(
         base_url=API_BASE_URL,
-        timeout=10.0,
+        timeout=30.0,
     ) as client:
         response = client.request(
             method=method,
@@ -30,6 +31,7 @@ def api_request(
             headers=headers,
             params=params,
             json=json,
+            files=files,
         )
 
         response.raise_for_status()
@@ -53,7 +55,46 @@ def create_session(user_id):
         json={"id": user_id},
     )
 
+def get_user_profile(user_id):
+    return api_request(
+        "GET",
+        "/users/me",
+        user_id=user_id,
+    )
 
+def get_profile_picture_url(profile_picture):
+    if not profile_picture:
+        return None
+
+    return (
+        f"{API_BASE_URL.rstrip('/')}/media/"
+        f"{profile_picture.lstrip('/')}"
+    )
+
+def update_user_profile(user_id, data):
+    return api_request(
+        "PATCH",
+        f"/user/{user_id}",
+        user_id=user_id,
+        json=data,
+    )
+    
+def upload_profile_picture(user_id, uploaded_file):
+    return api_request(
+        "POST",
+        "/users/me/profile-picture",
+        user_id=user_id,
+        files={
+            "file": (
+                uploaded_file.name,
+                uploaded_file,
+                uploaded_file.content_type,
+            )
+        },
+    )
+    
+
+    
 def list_tasks(user_id, skip=0, limit=100):
     return api_request(
         "GET",

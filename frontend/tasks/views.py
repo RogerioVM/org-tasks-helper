@@ -3,8 +3,13 @@ from django.contrib import messages
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 
-from .forms import SessionForm, TaskForm, UserCreateForm
 from .services import api
+from .forms import (
+    SessionForm,
+    TaskForm,
+    UserCreateForm,
+    UserUpdateForm,
+)
 
 
 def register(request):
@@ -17,7 +22,9 @@ def register(request):
                 request.session["user_id"] = result["id"]
 
                 user = api.create_session(result["id"])
-                request.session["user_name"] = user["name"]
+                request.session["user_name"] = (
+                    f"{user['name']} {user['lastname']}"
+                )
 
                 return redirect("index")
 
@@ -40,7 +47,9 @@ def login(request):
                 user = api.create_session(user_id)
 
                 request.session["user_id"] = user_id
-                request.session["user_name"] = user["name"]
+                request.session["user_name"] = (
+                    f"{user['name']} {user['lastname']}"
+                )
 
                 return redirect("index")
 
@@ -75,11 +84,27 @@ def index(request):
 
     try:
         tasks = api.list_tasks(user_id)
-    except httpx.HTTPError:
-        messages.error(request, "Could not load tasks.")
-        tasks = []
+        profile = api.get_user_profile(user_id)
 
-    return render(request, "tasks/index.html", {"tasks": tasks})
+        profile_picture_url = api.get_profile_picture_url(
+            profile.get("profile_picture")
+        )
+
+    except httpx.HTTPError:
+        messages.error(request, "Could not load user data.")
+        tasks = []
+        profile = {}
+        profile_picture_url = None
+
+    return render(
+        request,
+        "tasks/index.html",
+        {
+            "tasks": tasks,
+            "profile": profile,
+            "profile_picture_url": profile_picture_url,
+        },
+    )
 
 
 def create_task(request):
@@ -147,6 +172,115 @@ def edit_task(request, task_id):
         {"form": form, "task": task},
     )
 
+def profile(request):
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        return redirect("login")
+
+    try:
+        user = api.get_user_profile(user_id)
+
+    except httpx.HTTPError:
+        messages.error(request, "Could not load user profile.")
+        return redirect("index")
+
+    if request.method == "POST":
+        form = UserUpdateForm(request.POST)
+
+        if form.is_valid():
+            data = form.cleaned_data.copy()
+
+            # An empty email must be sent as None.
+            data["email"] = data["email"] or None
+
+            try:
+                updated_user = api.update_user_profile(user_id, data)
+
+                request.session["user_name"] = (
+                    f"{updated_user['name']} {updated_user['lastname']}"
+                )
+
+                messages.success(
+                    request,
+                    "Profile updated successfully.",
+                )
+
+                return redirect("index")
+
+            except httpx.HTTPStatusError as exc:
+                messages.error(
+                    request,
+                    f"Could not update profile: {exc.response.text}",
+                )
+
+            except httpx.RequestError:
+                messages.error(
+                    request,
+                    "Could not connect to API.",
+                )
+
+    else:
+        form = UserUpdateForm(initial={
+            "name": user["name"],
+            "lastname": user["lastname"],
+            "age": user["age"],
+            "contact": user["contact"],
+            "email": user.get("email") or "",
+        })
+
+    profile_picture_url = api.get_profile_picture_url(
+        user.get("profile_picture")
+    )
+
+    return render(
+        request,
+        "tasks/profile.html",
+        {
+            "form": form,
+            "user": user,
+            "profile_picture_url": profile_picture_url,
+        },
+    )
+
+@require_POST
+def upload_profile_picture(request):
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        return redirect("login")
+
+    if request.method == "POST":
+        uploaded_file = request.FILES.get("profile_picture")
+
+        if not uploaded_file:
+            messages.error(request, "Please select an image.")
+            return redirect("index")
+
+        try:
+            api.upload_profile_picture(
+                user_id,
+                uploaded_file,
+            )
+
+            messages.success(
+                request,
+                "Profile picture updated successfully.",
+            )
+
+        except httpx.HTTPStatusError as exc:
+            detail = exc.response.json().get(
+                "detail",
+                "Could not upload profile picture.",
+            )
+            messages.error(request, detail)
+
+        except httpx.RequestError:
+            messages.error(request, "Could not connect to API.")
+
+        return redirect("profile")
+
+    return redirect("profile")
 
 @require_POST
 def delete_task(request, task_id):

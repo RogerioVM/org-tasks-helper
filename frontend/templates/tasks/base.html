@@ -28,13 +28,15 @@
                 </nav>
 
                 <div class="user-menu">
-                    <span class="user-name">
+
+                    <a href="{% url 'profile' %}" class="user-name">
                         {{ request.session.user_name }}
-                    </span>
+                    </a>
 
                     <a href="{% url 'logout' %}" class="logout-link">
                         Logout
                     </a>
+
                 </div>
             {% endif %}
 

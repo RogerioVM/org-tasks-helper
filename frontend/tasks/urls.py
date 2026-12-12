@@ -13,6 +13,16 @@ urlpatterns = [
         name="edit_task",
     ),
     path(
+    "profile/",
+    views.profile,
+    name="profile",
+    ),
+    path(
+    "profile/upload/",
+    views.upload_profile_picture,
+    name="upload_profile_picture",
+    ),
+    path(
         "delete/<int:task_id>/",
         views.delete_task,
         name="delete_task",

@@ -67,12 +67,22 @@ def patch_user_service(
     user_data: UserUpdate,
 ) -> User:
 
-    changes = user_data.model_dump(
-        exclude_unset=True,
-        exclude_none=True,
-    )
+    update_data = user_data.model_dump(exclude_unset=True)
 
-    for field, value in changes.items():
+    if not update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields provided for update",
+        )
+
+    for field, value in update_data.items():
+
+        if value is None and field != "email":
+            raise HTTPException(
+                status_code=400,
+                detail="Fields cannot be null",
+            )
+
         setattr(user, field, value)
 
     db.commit()
